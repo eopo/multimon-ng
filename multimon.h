@@ -42,8 +42,8 @@
 /* ---------------------------------------------------------------------- */
 
 extern const float costabf[0x400];
-#define COS(x) costabf[(((x)>>6)&0x3ffu)]
-#define SIN(x) COS((x)+0xc000)
+#define COS(x) costabf[(((x) >> 6) & 0x3ffu)]
+#define SIN(x) COS((x) + 0xc000)
 
 /* ---------------------------------------------------------------------- */
 
@@ -70,7 +70,8 @@ enum EAS_L1_State
     EAS_L1_SYNC = 1,
 };
 
-struct l2_state_clipfsk {
+struct l2_state_clipfsk
+{
     unsigned char rxbuf[512];
     unsigned char *rxptr;
     uint32_t rxstate;
@@ -78,36 +79,42 @@ struct l2_state_clipfsk {
     uint32_t rxbitbuf;
 };
 
-struct l2_state_fmsfsk {
+struct l2_state_fmsfsk
+{
     unsigned char rxbuf[512];
     unsigned char *rxptr;
-    uint32_t rxstate; // used to track the SYNC pattern
+    uint32_t rxstate;     // used to track the SYNC pattern
     uint64_t rxbitstream; // holds RXed bits
-    uint32_t rxbitcount; // counts RXed bits
+    uint32_t rxbitcount;  // counts RXed bits
 };
 
-struct demod_state {
+struct demod_state
+{
     const struct demod_param *dem_par;
-    union {
+    union
+    {
         struct l2_state_fmsfsk fmsfsk;
         struct l2_state_clipfsk clipfsk;
-        struct l2_state_uart {
+        struct l2_state_uart
+        {
             unsigned char rxbuf[8192];
             unsigned char *rxptr;
             uint32_t rxstate;
             uint32_t rxbitstream;
             uint32_t rxbitbuf;
         } uart;
-        
-        struct l2_state_hdlc {
+
+        struct l2_state_hdlc
+        {
             unsigned char rxbuf[512];
             unsigned char *rxptr;
             uint32_t rxstate;
             uint32_t rxbitstream;
             uint32_t rxbitbuf;
         } hdlc;
-        
-        struct l2_state_eas {
+
+        struct l2_state_eas
+        {
             char last_message[269];
             char msg_buf[4][269];
             char head_buf[4];
@@ -117,13 +124,14 @@ struct demod_state {
             uint32_t state;
         } eas;
 
-        struct l2_state_pocsag {
+        struct l2_state_pocsag
+        {
             uint32_t rx_data;
-            unsigned char state;        // state machine
-            unsigned char rx_bit;       // bit counter, counts 32bits
+            unsigned char state;  // state machine
+            unsigned char rx_bit; // bit counter, counts 32bits
             unsigned char rx_word;
-            int32_t function;          // POCSAG function
-            int32_t address;           // POCSAG address
+            int32_t function; // POCSAG function
+            int32_t address;  // POCSAG address
             unsigned char buffer[512];
             uint32_t numnibbles;
             uint32_t pocsag_total_error_count;
@@ -136,25 +144,30 @@ struct demod_state {
             uint32_t pocsag_bits_processed_while_not_synced;
         } pocsag;
     } l2;
-    union {
-        struct l1_state_poc5 {
+    union
+    {
+        struct l1_state_poc5
+        {
             uint32_t dcd_shreg;
             uint32_t sphase;
             uint32_t subsamp;
         } poc5;
-        
-        struct l1_state_poc12 {
+
+        struct l1_state_poc12
+        {
             uint32_t dcd_shreg;
             uint32_t sphase;
             uint32_t subsamp;
         } poc12;
-        
-        struct l1_state_poc24 {
+
+        struct l1_state_poc24
+        {
             uint32_t dcd_shreg;
             uint32_t sphase;
         } poc24;
-        
-        struct l1_state_eas {
+
+        struct l1_state_eas
+        {
             unsigned int dcd_shreg;
             unsigned int sphase;
             unsigned char lasts;
@@ -163,59 +176,68 @@ struct demod_state {
             int dcd_integrator;
             uint32_t state;
         } eas;
-        
-        struct l1_state_ufsk12 {
+
+        struct l1_state_ufsk12
+        {
             unsigned int dcd_shreg;
             unsigned int sphase;
             unsigned int subsamp;
         } ufsk12;
-        
-        struct l1_state_clipfsk {
+
+        struct l1_state_clipfsk
+        {
             unsigned int dcd_shreg;
             unsigned int sphase;
             uint32_t subsamp;
         } clipfsk;
-        
-        struct l1_state_fmsfsk {
+
+        struct l1_state_fmsfsk
+        {
             unsigned int dcd_shreg;
             unsigned int sphase;
             uint32_t subsamp;
         } fmsfsk;
-        
-        struct l1_state_afsk12 {
+
+        struct l1_state_afsk12
+        {
             uint32_t dcd_shreg;
             uint32_t sphase;
             uint32_t lasts;
             uint32_t subsamp;
         } afsk12;
-        
-        struct l1_state_afsk24 {
+
+        struct l1_state_afsk24
+        {
             unsigned int dcd_shreg;
             unsigned int sphase;
             unsigned int lasts;
         } afsk24;
-        
-        struct l1_state_hapn48 {
+
+        struct l1_state_hapn48
+        {
             unsigned int shreg;
             unsigned int sphase;
             float lvllo, lvlhi;
         } hapn48;
-        
-        struct l1_state_fsk96 {
+
+        struct l1_state_fsk96
+        {
             unsigned int dcd_shreg;
             unsigned int sphase;
             unsigned int descram;
         } fsk96;
-        
-        struct l1_state_dtmf {
+
+        struct l1_state_dtmf
+        {
             unsigned int ph[8];
             float energy[4];
             float tenergy[4][16];
             int blkcount;
             int lastch;
         } dtmf;
-        
-        struct l1_state_selcall {
+
+        struct l1_state_selcall
+        {
             unsigned int ph[16];
             float energy[4];
             float tenergy[4][32];
@@ -224,7 +246,8 @@ struct demod_state {
             int timeout;
         } selcall;
 
-        struct l1_state_morse {
+        struct l1_state_morse
+        {
             uint64_t current_sequence;
             int_fast16_t threshold_ctr;
             int_fast32_t detection_threshold;
@@ -238,17 +261,19 @@ struct demod_state {
             int_fast16_t time_unit_gaps_samples;
             int_fast16_t lowpass_strength;
             int_fast16_t holdoff_samples;
-            int_fast8_t current_state;  // High = 1, Low = 0
+            int_fast8_t current_state; // High = 1, Low = 0
         } morse;
-        
-        struct l1_state_dumpcsv {
+
+        struct l1_state_dumpcsv
+        {
             uint32_t current_sequence;
-	    } dumpcsv;
+        } dumpcsv;
 
-	    struct Flex * flex;
-	    struct Flex_Next * flex_next;
+        struct Flex *flex;
+        struct Flex_Next *flex_next;
 
-        struct l1_state_x10 {
+        struct l1_state_x10
+        {
             uint32_t current_sequence;
             uint32_t last_rise;
             short current_state;
@@ -259,7 +284,8 @@ struct demod_state {
         } x10;
 
 #ifndef NO_X11
-        struct l1_state_scope {
+        struct l1_state_scope
+        {
             int datalen;
             int dispnum;
             float data[512];
@@ -270,11 +296,12 @@ struct demod_state {
 
 typedef struct buffer
 {
-    const short* sbuffer;
-    const float* fbuffer;
+    const short *sbuffer;
+    const float *fbuffer;
 } buffer_t;
 
-struct demod_param {
+struct demod_param
+{
     const char *name;
     bool float_samples; // if false samples are short instead
     unsigned int samplerate;
@@ -333,19 +360,22 @@ extern const struct demod_param demod_scope;
 #endif
 
 #define ALL_DEMOD &demod_poc5, &demod_poc12, &demod_poc24, &demod_flex, &demod_flex_next, &demod_eas, &demod_ufsk1200, &demod_clipfsk, &demod_fmsfsk, \
-    &demod_afsk1200, &demod_afsk2400, &demod_afsk2400_2, &demod_afsk2400_3, &demod_hapn4800, \
-    &demod_fsk9600, &demod_dtmf, &demod_zvei1, &demod_zvei2, &demod_zvei3, &demod_dzvei, \
-    &demod_pzvei, &demod_eea, &demod_eia, &demod_ccir, &demod_morse, &demod_dumpcsv, &demod_x10 SCOPE_DEMOD
-
+                  &demod_afsk1200, &demod_afsk2400, &demod_afsk2400_2, &demod_afsk2400_3, &demod_hapn4800,                                            \
+                  &demod_fsk9600, &demod_dtmf, &demod_zvei1, &demod_zvei2, &demod_zvei3, &demod_dzvei,                                                \
+                  &demod_pzvei, &demod_eea, &demod_eia, &demod_ccir, &demod_morse, &demod_dumpcsv, &demod_x10 SCOPE_DEMOD
 
 /* ---------------------------------------------------------------------- */
 
 void _verbprintf(int verb_level, const char *fmt, ...);
 #if !defined(MAX_VERBOSE_LEVEL)
-#   define MAX_VERBOSE_LEVEL 0
+#define MAX_VERBOSE_LEVEL 0
 #endif
-#define verbprintf(level, ...) \
-    do { if (level <= MAX_VERBOSE_LEVEL) _verbprintf(level, __VA_ARGS__); } while (0)
+#define verbprintf(level, ...)               \
+    do                                       \
+    {                                        \
+        if (level <= MAX_VERBOSE_LEVEL)      \
+            _verbprintf(level, __VA_ARGS__); \
+    } while (0)
 
 void hdlc_init(struct demod_state *s);
 void hdlc_rxbit(struct demod_state *s, int bit);
@@ -374,4 +404,8 @@ int xdisp_update(int cnum, float *f);
 void print_json(int argc, char **argv);
 
 /* ---------------------------------------------------------------------- */
-#endif /* _MULTIMON_H */
+
+/* Global flags controlled from unixinput.c */
+extern int timestamp; /* add timestamp to outputs */
+extern int iso8601;   /* use ISO8601 format for timestamps */
+#endif                /* _MULTIMON_H */

@@ -1,7 +1,7 @@
 /*
  *      demod_dtmf.c -- DTMF signalling demodulator/decoder
  *
- *      Copyright (C) 1996  
+ *      Copyright (C) 1996
  *          Thomas Sailer (sailer@ife.ee.ethz.ch, hb9jnx@hb9w.che.eu)
  *
  *      Copyright (C) 2024
@@ -31,6 +31,7 @@
 #include <string.h>
 
 #include "cJSON.h"
+#include <time.h>
 
 /* ---------------------------------------------------------------------- */
 
@@ -43,26 +44,25 @@
  *  770   4    5    6    B
  *  852   7    8    9    C
  *  941   *    0    #    D
- * 
+ *
  */
 
 #define SAMPLE_RATE 22050
-#define BLOCKLEN (SAMPLE_RATE/100)  /* 10ms blocks */
-#define BLOCKNUM 4    /* must match numbers in multimon.h */
+#define BLOCKLEN (SAMPLE_RATE / 100) /* 10ms blocks */
+#define BLOCKNUM 4					 /* must match numbers in multimon.h */
 
-#define PHINC(x) ((x)*0x10000/SAMPLE_RATE)
+#define PHINC(x) ((x) * 0x10000 / SAMPLE_RATE)
 
 static const char *dtmf_transl = "123A456B789C*0#D";
 
 static const unsigned int dtmf_phinc[8] = {
 	PHINC(1209), PHINC(1336), PHINC(1477), PHINC(1633),
-	PHINC(697), PHINC(770), PHINC(852), PHINC(941)
-};
+	PHINC(697), PHINC(770), PHINC(852), PHINC(941)};
 
 extern int json_mode;
 
 /* ---------------------------------------------------------------------- */
-	
+
 static void dtmf_init(struct demod_state *s)
 {
 	memset(&s->l1.dtmf, 0, sizeof(s->l1.dtmf));
@@ -76,7 +76,8 @@ static int find_max_idx(const float *f)
 	int idx = -1, i;
 
 	for (i = 0; i < 4; i++)
-		if (f[i] > en) {
+		if (f[i] > en)
+		{
 			en = f[i];
 			idx = i;
 		}
@@ -100,31 +101,32 @@ static inline int process_block(struct demod_state *s)
 	tote = 0;
 	for (i = 0; i < BLOCKNUM; i++)
 		tote += s->l1.dtmf.energy[i];
-	for (i = 0; i < 16; i++) {
+	for (i = 0; i < 16; i++)
+	{
 		totte[i] = 0;
 		for (j = 0; j < BLOCKNUM; j++)
 			totte[i] += s->l1.dtmf.tenergy[j][i];
 	}
 	for (i = 0; i < 8; i++)
-		totte[i] = fsqr(totte[i]) + fsqr(totte[i+8]);
-	memmove(s->l1.dtmf.energy+1, s->l1.dtmf.energy, 
-		sizeof(s->l1.dtmf.energy) - sizeof(s->l1.dtmf.energy[0]));
+		totte[i] = fsqr(totte[i]) + fsqr(totte[i + 8]);
+	memmove(s->l1.dtmf.energy + 1, s->l1.dtmf.energy,
+			sizeof(s->l1.dtmf.energy) - sizeof(s->l1.dtmf.energy[0]));
 	s->l1.dtmf.energy[0] = 0;
-	memmove(s->l1.dtmf.tenergy+1, s->l1.dtmf.tenergy, 
-		sizeof(s->l1.dtmf.tenergy) - sizeof(s->l1.dtmf.tenergy[0]));
+	memmove(s->l1.dtmf.tenergy + 1, s->l1.dtmf.tenergy,
+			sizeof(s->l1.dtmf.tenergy) - sizeof(s->l1.dtmf.tenergy[0]));
 	memset(s->l1.dtmf.tenergy, 0, sizeof(s->l1.dtmf.tenergy[0]));
-	tote *= (BLOCKNUM*BLOCKLEN*0.5);  /* adjust for block lengths */
+	tote *= (BLOCKNUM * BLOCKLEN * 0.5); /* adjust for block lengths */
 	verbprintf(10, "DTMF: Energies: %8.5f  %8.5f %8.5f %8.5f %8.5f  %8.5f %8.5f %8.5f %8.5f\n",
-		   tote, totte[0], totte[1], totte[2], totte[3], totte[4], totte[5], totte[6], totte[7]);
+			   tote, totte[0], totte[1], totte[2], totte[3], totte[4], totte[5], totte[6], totte[7]);
 	if ((i = find_max_idx(totte)) < 0)
 		return -1;
-	if ((j = find_max_idx(totte+4)) < 0)
+	if ((j = find_max_idx(totte + 4)) < 0)
 		return -1;
-	if ((tote * 0.4) > (totte[i] + totte[j+4]))
+	if ((tote * 0.4) > (totte[i] + totte[j + 4]))
 		return -1;
-	if (totte[i]*3.0<totte[j+4])
+	if (totte[i] * 3.0 < totte[j + 4])
 		return -1;
-	if (totte[j+4]*3.0<totte[i])
+	if (totte[j + 4] * 3.0 < totte[i])
 		return -1;
 	return (i & 3) | ((j << 2) & 0xc);
 }
@@ -136,26 +138,50 @@ static void dtmf_demod(struct demod_state *s, buffer_t buffer, int length)
 	float s_in;
 	int i;
 
-	for (; length > 0; length--, buffer.fbuffer++) {
+	for (; length > 0; length--, buffer.fbuffer++)
+	{
 		s_in = *buffer.fbuffer;
 		s->l1.dtmf.energy[0] += fsqr(s_in);
-		for (i = 0; i < 8; i++) {
+		for (i = 0; i < 8; i++)
+		{
 			s->l1.dtmf.tenergy[0][i] += COS(s->l1.dtmf.ph[i]) * s_in;
-			s->l1.dtmf.tenergy[0][i+8] += SIN(s->l1.dtmf.ph[i]) * s_in;
+			s->l1.dtmf.tenergy[0][i + 8] += SIN(s->l1.dtmf.ph[i]) * s_in;
 			s->l1.dtmf.ph[i] += dtmf_phinc[i];
 		}
-		if ((s->l1.dtmf.blkcount--) <= 0) {
+		if ((s->l1.dtmf.blkcount--) <= 0)
+		{
 			s->l1.dtmf.blkcount = BLOCKLEN;
 			i = process_block(s);
-			if (i != s->l1.dtmf.lastch && i >= 0) {
-				if (!json_mode) {
+			if (i != s->l1.dtmf.lastch && i >= 0)
+			{
+				if (!json_mode)
+				{
 					verbprintf(0, "DTMF: %c\n", dtmf_transl[i]);
 				}
-				else {
+				else
+				{
 					cJSON *json_output = cJSON_CreateObject();
 					cJSON_AddStringToObject(json_output, "demod_name", "DTMF");
 					char digit[2] = {dtmf_transl[i], '\0'};
 					cJSON_AddStringToObject(json_output, "digit", digit);
+					if (timestamp)
+					{
+						char json_temp[64];
+						if (iso8601)
+						{
+							struct timespec ts;
+							timespec_get(&ts, TIME_UTC);
+							strftime(json_temp, sizeof(json_temp), "%FT%T", gmtime(&ts.tv_sec));
+							snprintf(json_temp + strlen(json_temp), sizeof(json_temp) - strlen(json_temp), ".%06ld", ts.tv_nsec / 1000);
+						}
+						else
+						{
+							time_t t = time(NULL);
+							struct tm *tm_info = localtime(&t);
+							strftime(json_temp, sizeof(json_temp), "%Y-%m-%d %H:%M:%S", tm_info);
+						}
+						cJSON_AddStringToObject(json_output, "timestamp", json_temp);
+					}
 					fprintf(stdout, "%s\n", cJSON_PrintUnformatted(json_output));
 					cJSON_Delete(json_output);
 				}
@@ -164,11 +190,10 @@ static void dtmf_demod(struct demod_state *s, buffer_t buffer, int length)
 		}
 	}
 }
-				
+
 /* ---------------------------------------------------------------------- */
 
 const struct demod_param demod_dtmf = {
-    "DTMF", true, SAMPLE_RATE, 0, dtmf_init, dtmf_demod, NULL
-};
+	"DTMF", true, SAMPLE_RATE, 0, dtmf_init, dtmf_demod, NULL};
 
 /* ---------------------------------------------------------------------- */
